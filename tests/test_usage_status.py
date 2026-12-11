@@ -1,0 +1,97 @@
+import unittest
+
+from kancil.policy import validate_policy
+from kancil.status import build_status, crossed_thresholds
+from kancil.usage import UsageLedger
+
+
+class UsageLedgerTest(unittest.TestCase):
+    def test_counts_per_day_and_resets_on_a_new_date(self):
+        ledger = UsageLedger()
+        ledger.add_used('ani', '2026-12-11', 30)
+        ledger.add_used('ani', '2026-12-11', 15.5)
+        ledger.grant_extra('ani', '2026-12-11', 600)
+        self.assertEqual(ledger.used('ani', '2026-12-11'), 45.5)
+        self.assertEqual(ledger.extra('ani', '2026-12-11'), 600)
+
+        ledger.add_used('ani', '2026-12-12', 10)
+        self.assertEqual(ledger.used('ani', '2026-12-12'), 10)
+        self.assertEqual(ledger.extra('ani', '2026-12-12'), 0)
+        self.assertEqual(ledger.used('ani', '2026-12-11'), 0)
+
+    def test_remaining(self):
+        ledger = UsageLedger()
+        self.assertIsNone(ledger.remaining('ani', '2026-12-11', None))
+        self.assertEqual(ledger.remaining('ani', '2026-12-11', 60), 3600)
+        ledger.add_used('ani', '2026-12-11', 3500)
+        self.assertEqual(ledger.remaining('ani', '2026-12-11', 60), 100)
+        ledger.add_used('ani', '2026-12-11', 500)
+        self.assertEqual(ledger.remaining('ani', '2026-12-11', 60), 0)
+        ledger.grant_extra('ani', '2026-12-11', 900)
+        self.assertEqual(ledger.remaining('ani', '2026-12-11', 60), 500)
+
+    def test_ignores_negative_amounts(self):
+        ledger = UsageLedger()
+        ledger.add_used('ani', '2026-12-11', -100)
+        ledger.grant_extra('ani', '2026-12-11', -100)
+        self.assertEqual(ledger.used('ani', '2026-12-11'), 0)
+        self.assertEqual(ledger.extra('ani', '2026-12-11'), 0)
+
+    def test_round_trip_and_damaged_entries(self):
+        ledger = UsageLedger()
+        ledger.add_used('ani', '2026-12-11', 42)
+        again = UsageLedger(ledger.to_dict())
+        self.assertEqual(again.used('ani', '2026-12-11'), 42)
+
+        damaged = UsageLedger({'ani': {'used': 5}, 'budi': 'nope',
+                               'cici': {'date': '2026-12-11', 'used': 'x'},
+                               'dodi': {'date': '2026-12-11', 'used': 7}})
+        self.assertEqual(damaged.used('dodi', '2026-12-11'), 7)
+        self.assertEqual(damaged.used('ani', '2026-12-11'), 0)
+
+
+class StatusTest(unittest.TestCase):
+    def test_unmanaged_user(self):
+        status = build_status('papa', None, UsageLedger(), '2026-12-11', 600)
+        self.assertEqual(status, {'user': 'papa', 'managed': False,
+                                  'mode': None, 'can_use': True})
+
+    def test_time_and_hours(self):
+        policy = validate_policy({'mode': 'school', 'daily_limit_minutes': 60,
+                                  'allowed_hours': {'start': '07:00', 'end': '19:00'}})
+        ledger = UsageLedger()
+        ledger.add_used('ani', '2026-12-11', 1800)
+
+        status = build_status('ani', policy, ledger, '2026-12-11', 10 * 60)
+        self.assertTrue(status['managed'])
+        self.assertEqual(status['remaining_seconds'], 1800)
+        self.assertEqual(status['used_seconds'], 1800)
+        self.assertTrue(status['can_use'])
+
+        late = build_status('ani', policy, ledger, '2026-12-11', 20 * 60)
+        self.assertFalse(late['within_allowed_hours'])
+        self.assertFalse(late['can_use'])
+
+        ledger.add_used('ani', '2026-12-11', 1800)
+        used_up = build_status('ani', policy, ledger, '2026-12-11', 10 * 60)
+        self.assertEqual(used_up['remaining_seconds'], 0)
+        self.assertFalse(used_up['can_use'])
+
+    def test_no_limit(self):
+        policy = validate_policy({'mode': 'school'})
+        status = build_status('ani', policy, UsageLedger(), '2026-12-11', 0)
+        self.assertIsNone(status['remaining_seconds'])
+        self.assertTrue(status['can_use'])
+
+    def test_crossed_thresholds(self):
+        self.assertEqual(crossed_thresholds(None, set()), [])
+        self.assertEqual(crossed_thresholds(1000, set()), [])
+        self.assertEqual(crossed_thresholds(590, set()), [600])
+        self.assertEqual(crossed_thresholds(290, {600}), [300])
+        self.assertEqual(crossed_thresholds(30, set()), [600, 300, 60])
+        self.assertEqual(crossed_thresholds(30, {600, 300, 60}), [])
+        self.assertEqual(crossed_thresholds(0, set()), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,9 +1,8 @@
 __pycache__/
 
 # Debian build artifacts
-build/
 debian/.debhelper/
-debian/praya-service/
+debian/kancil-service/
 debian/files
 debian/debhelper-build-stamp
 debian/*.substvars
@@ -14,3 +13,4 @@ debian/*.log
 *.changes
 *.dsc
 *.tar.xz
+.dev-state/

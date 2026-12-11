@@ -1,34 +1,31 @@
-Source: praya-service
-Section: utils
+Source: kancil-service
+Section: admin
 Priority: optional
 Maintainer: Herpiko Dwi Aguno <herpiko@gmail.com>
 Build-Depends: debhelper-compat (= 13),
-               python3 (>= 3.10),
-               python3-venv,
-               python3-pip
+               python3 (>= 3.10)
 Standards-Version: 4.6.0
-Homepage: https://github.com/herpiko/praya
+Homepage: https://github.com/BlankOn/kancil-service
 Rules-Requires-Root: no
 
-Package: praya-service
-Architecture: any
+Package: kancil-service
+Architecture: all
 Depends: ${misc:Depends},
          python3 (>= 3.10),
          python3-gi,
-         python3-gi-cairo,
-         gir1.2-gtk-4.0,
-         gir1.2-adw-1,
-         gir1.2-notify-0.7
-Description: Praya wellness platform daemon
- Praya is a modular wellness platform that provides various health
- and productivity monitoring services.
+         gir1.2-glib-2.0,
+         dbus,
+         systemd,
+         polkitd | policykit-1
+Description: Kancil parental controls service
+ Kancil is the BlankOn desktop for children, built on the Praya GNOME Shell
+ extension, with a "preschool" (tablet-like) and a "school" (desktop) mode.
  .
- The daemon listens on D-Bus and manages feature services that can
- be enabled/disabled via D-Bus commands.
+ This package provides kancild, a system service that keeps each child's
+ policy (mode, allowed or blocked apps, daily screen time, allowed hours),
+ counts screen time, warns before it runs out, locks or ends the child's
+ session when it does, and stops apps the policy does not allow. It runs as
+ root, so a child cannot turn it off from their own session.
  .
- Available services:
-  - posture: Posture monitoring using webcam and pose detection
- .
- Features are activated via D-Bus, for example:
-  dbus-send --session --dest=com.github.praya \
-    /com/github/Praya com.github.Praya.EnableService string:'posture'
+ Parents manage policies with kancilctl or the desktop, authenticated with
+ polkit.

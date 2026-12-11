@@ -1,0 +1,34 @@
+[Unit]
+Description=Kancil parental controls
+Documentation=https://github.com/BlankOn/kancil-service
+After=dbus.service systemd-logind.service
+
+[Service]
+Type=dbus
+BusName=id.blankonlinux.Kancil
+ExecStart=/usr/libexec/kancild
+# Children cannot stop a system service; if it ever dies, bring it back.
+Restart=always
+RestartSec=2
+
+# Policies and the screen-time ledger live in /var/lib/kancil (root only).
+StateDirectory=kancil
+StateDirectoryMode=0700
+
+# Hardening. The daemon writes cgroup.kill under the children's user slices,
+# so the cgroup tree must stay writable (no ProtectControlGroups).
+ProtectSystem=strict
+ReadWritePaths=/sys/fs/cgroup
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

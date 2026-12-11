@@ -1,26 +1,11 @@
-#!/bin/bash
+#!/bin/sh
 set -e
 
-case "$1" in
-    purge)
-        # Note: User data in ~/.local/share/praya is NOT removed
-        # This is intentional - users may want to keep their calibration
-        echo "Note: User data in ~/.local/share/praya was not removed."
-        echo "Remove it manually if desired."
-        ;;
-
-    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
-        # Update icon cache
-        if command -v gtk-update-icon-cache &> /dev/null; then
-            gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
-        fi
-
-        # Update desktop database
-        if command -v update-desktop-database &> /dev/null; then
-            update-desktop-database /usr/share/applications 2>/dev/null || true
-        fi
-        ;;
-esac
+# Policies and screen-time records belong to the parents' configuration:
+# keep them on remove, drop them on purge.
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/kancil
+fi
 
 #DEBHELPER#
 
