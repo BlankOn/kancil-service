@@ -1,3 +1,19 @@
+kancil-service (0.2.0-1) sinambung; urgency=medium
+
+  * Parent PIN held by kancild, set at runtime from the Kancil Control
+    Center; replaces polkit (the account password is the child's). Wrong
+    PINs back off; sudo kancilctl reset-pin removes a forgotten one.
+  * Per-app screen time: app_limits with per-app warnings, time-up and
+    stopping, and per-app extra time.
+  * Detailed activity history: the desktop reports the app in front and
+    idle time, kancild validates it and records focus intervals in SQLite
+    (90 days); GetUsage returns per-app, per-day and per-hour totals.
+  * Time up shows the desktop's rest screen ("rest") or ends the session
+    ("logout"); the GNOME lock screen is no longer used.
+  * kancilctl: pin set/status, reset-pin, usage, --app-limit, extra --app.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 12 Dec 2026 00:00:00 +0700
+
 kancil-service (0.1.0-1) sinambung; urgency=medium
 
   * Initial release: system-wide parental controls daemon (kancild) and

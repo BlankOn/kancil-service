@@ -15,17 +15,17 @@ Depends: ${misc:Depends},
          python3-gi,
          gir1.2-glib-2.0,
          dbus,
-         systemd,
-         polkitd | policykit-1
+         systemd
 Description: Kancil parental controls service
  Kancil is the BlankOn desktop for children, built on the Praya GNOME Shell
  extension, with a "preschool" (tablet-like) and a "school" (desktop) mode.
  .
  This package provides kancild, a system service that keeps each child's
- policy (mode, allowed or blocked apps, daily screen time, allowed hours),
- counts screen time, warns before it runs out, locks or ends the child's
- session when it does, and stops apps the policy does not allow. It runs as
- root, so a child cannot turn it off from their own session.
+ policy (mode, allowed or blocked apps, daily screen time overall and per
+ app, allowed hours), records which app is used and for how long, warns
+ before time runs out, and stops apps the policy does not allow or whose own
+ time is up. When time is up the desktop shows a rest screen; without it the
+ session is ended.
  .
- Parents manage policies with kancilctl or the desktop, authenticated with
- polkit.
+ Parents manage it from the Kancil Control Center in the child's session,
+ with a parent PIN set at runtime, or with kancilctl.

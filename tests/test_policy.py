@@ -15,7 +15,8 @@ class ValidatePolicyTest(unittest.TestCase):
             'blocked_apps': [],
             'daily_limit_minutes': None,
             'allowed_hours': None,
-            'on_time_up': 'lock',
+            'app_limits': {},
+            'on_time_up': 'rest',
         })
 
     def test_app_ids_are_normalized_and_deduplicated(self):
@@ -47,10 +48,24 @@ class ValidatePolicyTest(unittest.TestCase):
             {'mode': 'school', 'allowed_hours': {'start': '07:00', 'end': '07:00'}},
             {'mode': 'school', 'allowed_hours': {'start': '07:00'}},
             {'mode': 'school', 'on_time_up': 'explode'},
+            {'mode': 'school', 'app_limits': ['tuxpaint']},
+            {'mode': 'school', 'app_limits': {'tuxpaint': -1}},
+            {'mode': 'school', 'app_limits': {'tuxpaint': '30'}},
+            {'mode': 'school', 'app_limits': {'../x': 30}},
         ]
         for data in bad:
             with self.subTest(data=data), self.assertRaises(PolicyError):
                 validate_policy(data)
+
+    def test_app_limits_and_time_up(self):
+        policy = validate_policy({'mode': 'school',
+                                  'app_limits': {'tuxpaint': 30, 'gcompris.desktop': 0},
+                                  'on_time_up': 'logout'})
+        self.assertEqual(policy['app_limits'], {'tuxpaint.desktop': 30, 'gcompris.desktop': 0})
+        self.assertEqual(policy['on_time_up'], 'logout')
+        # Older policies said "lock", which is now the rest screen.
+        self.assertEqual(validate_policy({'mode': 'school', 'on_time_up': 'lock'})['on_time_up'],
+                         'rest')
 
     def test_normalize_app_id(self):
         self.assertEqual(normalize_app_id('firefox.desktop'), 'firefox')

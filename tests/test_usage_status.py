@@ -50,7 +50,39 @@ class UsageLedgerTest(unittest.TestCase):
         self.assertEqual(damaged.used('ani', '2026-12-11'), 0)
 
 
+class AppUsageTest(unittest.TestCase):
+    def test_per_app_time_and_extra(self):
+        ledger = UsageLedger()
+        ledger.add_app_used('ani', '2026-12-12', 'tuxpaint', 600)
+        ledger.add_app_used('ani', '2026-12-12', 'tuxpaint.desktop', 300)
+        ledger.add_app_used('ani', '2026-12-12', '', 100)  # unknown app: not per app
+        self.assertEqual(ledger.app_used('ani', '2026-12-12', 'tuxpaint'), 900)
+        self.assertEqual(ledger.apps_used('ani', '2026-12-12'), {'tuxpaint.desktop': 900})
+        self.assertEqual(ledger.app_remaining('ani', '2026-12-12', 'tuxpaint', 20), 300)
+        ledger.grant_app_extra('ani', '2026-12-12', 'tuxpaint', 600)
+        self.assertEqual(ledger.app_remaining('ani', '2026-12-12', 'tuxpaint', 20), 900)
+        self.assertIsNone(ledger.app_remaining('ani', '2026-12-12', 'tuxpaint', None))
+        # New day, fresh counters; round trip keeps them.
+        again = UsageLedger(ledger.to_dict())
+        self.assertEqual(again.app_used('ani', '2026-12-12', 'tuxpaint'), 900)
+        self.assertEqual(again.app_used('ani', '2026-12-13', 'tuxpaint'), 0)
+
+
 class StatusTest(unittest.TestCase):
+    def test_app_limits_in_status(self):
+        policy = validate_policy({'mode': 'school', 'app_limits': {'tuxpaint': 10, 'gcompris': 30}})
+        ledger = UsageLedger()
+        ledger.add_app_used('ani', '2026-12-12', 'tuxpaint', 600)
+        ledger.add_app_used('ani', '2026-12-12', 'gcompris', 60)
+        status = build_status('ani', policy, ledger, '2026-12-12', 600)
+        self.assertEqual(status['apps']['tuxpaint.desktop']['remaining_seconds'], 0)
+        self.assertEqual(status['apps']['gcompris.desktop']['remaining_seconds'], 1740)
+        self.assertEqual(status['apps_time_up'], ['tuxpaint.desktop'])
+        self.assertEqual(status['app_usage_today'],
+                         {'gcompris.desktop': 60, 'tuxpaint.desktop': 600})
+        # Per-app time up does not end the whole day.
+        self.assertTrue(status['can_use'])
+
     def test_unmanaged_user(self):
         status = build_status('papa', None, UsageLedger(), '2026-12-11', 600)
         self.assertEqual(status, {'user': 'papa', 'managed': False,

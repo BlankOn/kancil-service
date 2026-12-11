@@ -8,8 +8,17 @@ A policy is a JSON object stored per user name:
       "blocked_apps": ["firefox.desktop", ...],
       "daily_limit_minutes": 90 | null,
       "allowed_hours": {"start": "07:00", "end": "19:00"} | null,
-      "on_time_up": "lock" | "logout"
+      "app_limits": {"tuxpaint.desktop": 30, ...},
+      "on_time_up": "rest" | "logout"
     }
+
+`app_limits` sets daily minutes for single apps, on top of (and counted in)
+the overall `daily_limit_minutes`.
+
+When time is up the desktop shows a rest screen ("rest"); the account
+password is the child's, so the GNOME lock screen would not hold. With
+"logout", or when the desktop does not show the rest screen, the session
+is ended.
 
 `allowed_apps` is an allow-list: when it is a list, only those apps may run
 (the preschool way). When it is null, every app may run except the ones in
@@ -21,7 +30,9 @@ This module has no gi imports so it can be unit tested with plain Python.
 import re
 
 MODES = ('preschool', 'school')
-TIME_UP_ACTIONS = ('lock', 'logout')
+TIME_UP_ACTIONS = ('rest', 'logout')
+# Older policies said "lock"; it now means the rest screen.
+_LEGACY_TIME_UP = {'lock': 'rest'}
 
 _TIME_RE = re.compile(r'^([01]\d|2[0-3]):([0-5]\d)$')
 _APP_ID_RE = re.compile(r'^[A-Za-z0-9_.+\-]+$')
@@ -63,6 +74,28 @@ def _validate_app_list(value, field):
     return result
 
 
+def _validate_minutes(value, field):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise PolicyError(f'{field} must be a whole number of minutes')
+    if value < 0 or value > MAX_DAILY_MINUTES:
+        raise PolicyError(f'{field} must be between 0 and {MAX_DAILY_MINUTES}')
+    return value
+
+
+def _validate_app_limits(value):
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise PolicyError('app_limits must map desktop file ids to minutes')
+    result = {}
+    for app, minutes in value.items():
+        app_id = normalize_app_id(app)
+        if not app_id or not _APP_ID_RE.match(app_id):
+            raise PolicyError(f'app_limits has an invalid app id: {app!r}')
+        result[app_id + '.desktop'] = _validate_minutes(minutes, f'app_limits[{app}]')
+    return result
+
+
 def parse_time(value):
     """Parse "HH:MM" into minutes since midnight."""
     if not isinstance(value, str):
@@ -83,7 +116,7 @@ def validate_policy(data):
         raise PolicyError('policy must be a JSON object')
 
     known = {'mode', 'allowed_apps', 'blocked_apps', 'daily_limit_minutes',
-             'allowed_hours', 'on_time_up'}
+             'allowed_hours', 'app_limits', 'on_time_up'}
     unknown = sorted(set(data) - known)
     if unknown:
         raise PolicyError(f'unknown policy keys: {", ".join(unknown)}')
@@ -117,7 +150,10 @@ def validate_policy(data):
             raise PolicyError('allowed_hours start and end must differ')
         hours = {'start': hours['start'], 'end': hours['end']}
 
-    on_time_up = data.get('on_time_up', 'lock')
+    app_limits = _validate_app_limits(data.get('app_limits', {}))
+
+    on_time_up = data.get('on_time_up', 'rest')
+    on_time_up = _LEGACY_TIME_UP.get(on_time_up, on_time_up)
     if on_time_up not in TIME_UP_ACTIONS:
         raise PolicyError(f'on_time_up must be one of {", ".join(TIME_UP_ACTIONS)}')
 
@@ -127,6 +163,7 @@ def validate_policy(data):
         'blocked_apps': blocked,
         'daily_limit_minutes': limit,
         'allowed_hours': hours,
+        'app_limits': app_limits,
         'on_time_up': on_time_up,
     }
 

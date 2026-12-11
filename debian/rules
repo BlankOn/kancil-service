@@ -19,4 +19,3 @@ override_dh_auto_install:
 	install -D -m 644 data/kancil.service $(PKG)/usr/lib/systemd/system/kancil.service
 	install -D -m 644 data/id.blankonlinux.Kancil.conf $(PKG)/usr/share/dbus-1/system.d/id.blankonlinux.Kancil.conf
 	install -D -m 644 data/id.blankonlinux.Kancil.service $(PKG)/usr/share/dbus-1/system-services/id.blankonlinux.Kancil.service
-	install -D -m 644 data/id.blankonlinux.kancil.policy $(PKG)/usr/share/polkit-1/actions/id.blankonlinux.kancil.policy

@@ -16,6 +16,14 @@ def build_status(user, policy, ledger, date, minute_of_day):
         }
 
     remaining = ledger.remaining(user, date, policy.get('daily_limit_minutes'))
+    apps = {}
+    for app_id, minutes in sorted(policy.get('app_limits', {}).items()):
+        apps[app_id] = {
+            'limit_seconds': minutes * 60,
+            'used_seconds': int(ledger.app_used(user, date, app_id)),
+            'extra_seconds': ledger.app_extra(user, date, app_id),
+            'remaining_seconds': ledger.app_remaining(user, date, app_id, minutes),
+        }
     in_hours = within_allowed_hours(policy, minute_of_day)
     limit = policy.get('daily_limit_minutes')
     return {
@@ -30,7 +38,13 @@ def build_status(user, policy, ledger, date, minute_of_day):
         'used_seconds': int(ledger.used(user, date)),
         'extra_seconds': ledger.extra(user, date),
         'remaining_seconds': remaining,
-        'on_time_up': policy.get('on_time_up', 'lock'),
+        'on_time_up': policy.get('on_time_up', 'rest'),
+        # Apps with their own daily limit, and the ones whose time is up.
+        'apps': apps,
+        'apps_time_up': [app for app, info in apps.items() if info['remaining_seconds'] == 0],
+        # Time per app today (all apps, for a quick "today" view).
+        'app_usage_today': {app: int(s) for app, s in
+                            sorted(ledger.apps_used(user, date).items())},
         'can_use': in_hours and (remaining is None or remaining > 0),
     }
 

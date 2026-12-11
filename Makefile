@@ -8,7 +8,7 @@ test:
 # it counts time and reports, but never locks sessions or stops apps.
 # Drive it with:  python3 -m kancil.ctl --session status
 run-dev:
-	python3 -m kancil.daemon --session --no-polkit --no-enforce --state-dir $(STATE)
+	python3 -m kancil.daemon --session --no-enforce --state-dir $(STATE)
 
 deb:
 	./build-deb.sh

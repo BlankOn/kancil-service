@@ -5,15 +5,16 @@
 - Object: `/id/blankonlinux/Kancil`
 - Interface: `id.blankonlinux.Kancil1`
 
-Policies and statuses are passed as JSON strings, which keeps the API easy to
-use from the GNOME Shell extension (GJS).
+Policies, statuses and reports are passed as JSON strings, which keeps the
+API easy to use from GJS (the extension) and Python (the Control Center).
 
-## For the child's desktop
+## For the child's desktop (the calling user)
 
 | Method | Returns | Notes |
 |---|---|---|
 | `GetStatus()` | `s` status JSON | Status of the calling user. |
-| `IsAppAllowed(s app_id)` | `b` | For the calling user. `app_id` with or without `.desktop`. |
+| `IsAppAllowed(s app_id)` | `b` | False when the policy forbids it or its time is up today. |
+| `ReportActivity(s app_id, b idle)` | | The app in front (`""` for none) and whether the user is idle. Send on every change and at least every 30 s; reports older than 90 s are ignored. |
 
 Status JSON for a managed user:
 
@@ -30,28 +31,48 @@ Status JSON for a managed user:
   "used_seconds": 1200,
   "extra_seconds": 0,
   "remaining_seconds": 2400,
-  "on_time_up": "lock",
+  "on_time_up": "rest",
+  "apps": {
+    "tuxpaint.desktop": {"limit_seconds": 1800, "used_seconds": 600,
+                         "extra_seconds": 0, "remaining_seconds": 1200}
+  },
+  "apps_time_up": [],
+  "app_usage_today": {"tuxpaint.desktop": 600},
   "can_use": true
 }
 ```
 
-`remaining_seconds` and `daily_limit_seconds` are `null` without a daily limit.
-For a user without a policy: `{"user": "...", "managed": false, "mode": null, "can_use": true}`.
+`remaining_seconds` and `daily_limit_seconds` are `null` without a daily
+limit. For a user without a policy: `{"user": "...", "managed": false,
+"mode": null, "can_use": true}`.
+
+## Parent PIN
+
+| Method | Notes |
+|---|---|
+| `GetAuthState() → s` | `{"pin_set": b, "unlocked": b, "wait_seconds": n}` for the caller. |
+| `Unlock(s pin) → b` | Unlocks this connection for 10 minutes. False on a wrong PIN; error `TooManyAttempts` while backing off. Always true when no PIN is set. |
+| `Lock()` | Drop this connection's unlock. |
+| `SetPin(s pin)` | Set or change the PIN (4 to 64 characters). Without a PIN anyone may set it; after that the caller must be unlocked. |
+| `ResetPin()` | Remove the PIN. Root only (`sudo kancilctl reset-pin`). |
 
 ## For parents
 
-These need the polkit action `id.blankonlinux.kancil.manage` (administrator
-authentication). A user may always read their *own* policy and status.
+These need the caller to be unlocked with the PIN (or root). A user may
+always read their own status, policy and usage, and while no PIN is set may
+also change their own policy.
 
 | Method | Notes |
 |---|---|
 | `GetUserStatus(s user) → s` | Status JSON of `user`. |
-| `ListPolicies() → s` | `{"user": policy, ...}` |
+| `ListPolicies() → s` | `{"user": policy, ...}` (only the caller's own without PIN). |
 | `GetPolicy(s user) → s` | Policy JSON, or `null` when not managed. |
 | `SetPolicy(s user, s policy_json)` | Create or replace. Applied immediately. |
 | `RemovePolicy(s user)` | Stop managing `user`. |
 | `GrantExtraTime(s user, u minutes)` | Extra minutes for today (1..1440). |
-| `ResetUsage(s user)` | Reset today's used time and extra time. |
+| `GrantAppExtraTime(s user, s app_id, u minutes)` | Extra minutes of one app for today. |
+| `ResetUsage(s user)` | Reset today's used and extra time. |
+| `GetUsage(s user, u days) → s` | Report for today and the `days - 1` days before (1..90). |
 
 Policy JSON:
 
@@ -62,19 +83,35 @@ Policy JSON:
   "blocked_apps": ["steam.desktop"],
   "daily_limit_minutes": 120,
   "allowed_hours": {"start": "07:00", "end": "20:00"},
-  "on_time_up": "lock"
+  "app_limits": {"org.kde.krita.desktop": 30},
+  "on_time_up": "rest"
 }
 ```
 
 - `mode`: `preschool` or `school`. Preschool requires `allowed_apps`.
-- `allowed_apps`: list of desktop ids, or `null` for no allow-list.
+- `allowed_apps`: list of desktop ids in home order, or `null` for no allow-list.
 - `blocked_apps`: always blocked, even if also allowed.
 - `daily_limit_minutes`: `0`..`1440`, or `null` for no limit.
 - `allowed_hours`: `{"start": "HH:MM", "end": "HH:MM"}` or `null`.
-- `on_time_up`: `lock` (default) or `logout`.
+- `app_limits`: daily minutes per app; app time also counts overall.
+- `on_time_up`: `rest` (default; older `lock` means the same) or `logout`.
 
-Errors (`id.blankonlinux.Kancil1.Error.*`): `NotAuthorized`, `NoSuchUser`,
-`InvalidUser`, `InvalidPolicy`, `InvalidArgs`, `Failed`.
+Usage JSON (`GetUsage`), in local time; app `""` is time that could not be
+attributed to an app:
+
+```json
+{
+  "total": 5400,
+  "apps": {"tuxpaint.desktop": 3600, "": 1800},
+  "days": {"2026-12-12": {"total": 5400, "apps": {"tuxpaint.desktop": 3600, "": 1800}}},
+  "hours": [0, 0, 0, 0, 0, 0, 0, 0, 1800, 3600, 0, "… 24 values"],
+  "days_requested": 7
+}
+```
+
+Errors (`id.blankonlinux.Kancil1.Error.*`): `PinRequired`, `TooManyAttempts`,
+`InvalidPin`, `NotAuthorized`, `NoSuchUser`, `InvalidUser`, `InvalidPolicy`,
+`InvalidArgs`, `Failed`.
 
 ## Signals
 
@@ -83,9 +120,12 @@ Broadcast to everyone; filter on the `user` argument.
 | Signal | When |
 |---|---|
 | `PolicyChanged(s user)` | Policy, extra time or usage changed. Re-read the status. |
-| `TimeWarning(s user, u seconds_left)` | Once each at 10, 5 and 1 minute left. |
+| `AuthChanged()` | The PIN was set, changed or reset. |
+| `TimeWarning(s user, u seconds_left)` | Once each at 10, 5 and 1 minute left today. |
 | `TimeUp(s user)` | Time is used up or outside allowed hours. |
-| `AppBlocked(s user, s app_id)` | A forbidden app was stopped. |
+| `AppTimeWarning(s user, s app_id, u seconds_left)` | Same, for one app. |
+| `AppTimeUp(s user, s app_id)` | One app's time for today is used up. |
+| `AppBlocked(s user, s app_id)` | An app was stopped (forbidden, or its time is up). |
 
 ## Examples
 
