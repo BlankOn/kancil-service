@@ -17,8 +17,8 @@ Depends: ${misc:Depends},
          dbus,
          systemd
 Description: Kancil parental controls service
- Kancil is the BlankOn desktop for children, built on the Praya GNOME Shell
- extension, with a "preschool" (tablet-like) and a "school" (desktop) mode.
+ Kancil is the BlankOn desktop for children (the kancil-gnome-shell-extension
+ package), with a "preschool" (tablet-like) and a "school" (desktop) mode.
  .
  This package provides kancild, a system service that keeps each child's
  policy (mode, allowed or blocked apps, daily screen time overall and per

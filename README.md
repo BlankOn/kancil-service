@@ -1,7 +1,8 @@
 # Kancil Service
 
-Kancil is the BlankOn desktop for children, built on the
-[Praya GNOME Shell extension](https://github.com/BlankOn/praya-gnome-shell-extension).
+Kancil is the BlankOn desktop for children: the
+[Kancil GNOME Shell extension](https://github.com/BlankOn/kancil-gnome-shell-extension)
+(package `kancil-gnome-shell-extension`) together with this service.
 It has two modes:
 
 - **preschool**: a very simple, tablet-like interface with a few big apps.
@@ -94,8 +95,8 @@ make deb        # build the Debian package
 The development daemon counts your own session's time so you can watch the
 numbers move, but never ends sessions or stops apps. Pass `--tick 1` to
 `python3 -m kancil.daemon` for faster updates, and `--no-auth` to skip the PIN.
-The Praya extension and the Control Center talk to such a daemon when started
-with `PRAYA_KANCIL_BUS=session`.
+The Kancil extension and the Control Center talk to such a daemon when started
+with `KANCIL_BUS=session` (the extension's `make run-kancil` does this for you).
 
 ## Known limits
 

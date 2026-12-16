@@ -1,4 +1,4 @@
-"""Kancil: parental controls service for the Kancil (Praya for children) desktop."""
+"""Kancil: parental controls service for Kancil, the BlankOn desktop for children."""
 
 VERSION = '0.2.0'
 
