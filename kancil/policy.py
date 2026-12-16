@@ -9,8 +9,14 @@ A policy is a JSON object stored per user name:
       "daily_limit_minutes": 90 | null,
       "allowed_hours": {"start": "07:00", "end": "19:00"} | null,
       "app_limits": {"tuxpaint.desktop": 30, ...},
-      "on_time_up": "rest" | "logout"
+      "on_time_up": "rest" | "logout",
+      "saved_modes": {"school": {...the settings above, without "mode"...}}
     }
+
+`saved_modes` keeps the settings of the mode that is not in use, so a
+parent can switch a child to school and back to preschool without setting
+up the apps and screen time again (see switch_mode). Only the top-level
+settings are enforced.
 
 `app_limits` sets daily minutes for single apps, on top of (and counted in)
 the overall `daily_limit_minutes`.
@@ -36,6 +42,10 @@ _LEGACY_TIME_UP = {'lock': 'rest'}
 
 _TIME_RE = re.compile(r'^([01]\d|2[0-3]):([0-5]\d)$')
 _APP_ID_RE = re.compile(r'^[A-Za-z0-9_.+\-]+$')
+
+# The settings each mode has its own copy of (everything but the mode).
+MODE_SETTINGS = ('allowed_apps', 'blocked_apps', 'daily_limit_minutes',
+                 'allowed_hours', 'app_limits', 'on_time_up')
 
 # Upper bound for a daily limit, one day.
 MAX_DAILY_MINUTES = 24 * 60
@@ -106,6 +116,56 @@ def parse_time(value):
     return int(match.group(1)) * 60 + int(match.group(2))
 
 
+def _validate_saved_modes(value, mode):
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise PolicyError('saved_modes must map modes to their settings')
+    result = {}
+    for saved_mode, settings in value.items():
+        if saved_mode not in MODES:
+            raise PolicyError(f'saved_modes has an unknown mode: {saved_mode!r}')
+        if not isinstance(settings, dict):
+            raise PolicyError(f'saved_modes[{saved_mode}] must be an object')
+        unknown = sorted(set(settings) - set(MODE_SETTINGS))
+        if unknown:
+            raise PolicyError(f'saved_modes[{saved_mode}] has unknown keys: {", ".join(unknown)}')
+        if saved_mode == mode:
+            continue  # The mode in use keeps its settings at the top level.
+        checked = validate_policy(dict(settings, mode=saved_mode))
+        result[saved_mode] = {key: checked[key] for key in MODE_SETTINGS}
+    return result
+
+
+def switch_mode(policy, mode):
+    """@policy switched to @mode, keeping each mode's settings.
+
+    The settings in use are saved for the old mode, and the new mode gets
+    back its saved settings. A mode never used before starts from the
+    current settings (preschool with an empty app list, school without one).
+    """
+    if mode not in MODES:
+        raise PolicyError(f'mode must be one of {", ".join(MODES)}')
+    policy = dict(policy or {})
+    current = policy.get('mode', 'school')
+    if current == mode:
+        return policy
+    saved = dict(policy.get('saved_modes') or {})
+    saved[current] = {key: policy.get(key) for key in MODE_SETTINGS if key in policy}
+    restored = saved.pop(mode, None)
+    if restored is not None:
+        for key in MODE_SETTINGS:
+            policy.pop(key, None)
+        policy.update(restored)
+    elif mode == 'preschool':
+        policy['allowed_apps'] = []
+    else:
+        policy['allowed_apps'] = None
+    policy['mode'] = mode
+    policy['saved_modes'] = saved
+    return policy
+
+
 def validate_policy(data):
     """Check a policy from a caller and return it in normalized form.
 
@@ -116,7 +176,7 @@ def validate_policy(data):
         raise PolicyError('policy must be a JSON object')
 
     known = {'mode', 'allowed_apps', 'blocked_apps', 'daily_limit_minutes',
-             'allowed_hours', 'app_limits', 'on_time_up'}
+             'allowed_hours', 'app_limits', 'on_time_up', 'saved_modes'}
     unknown = sorted(set(data) - known)
     if unknown:
         raise PolicyError(f'unknown policy keys: {", ".join(unknown)}')
@@ -157,6 +217,8 @@ def validate_policy(data):
     if on_time_up not in TIME_UP_ACTIONS:
         raise PolicyError(f'on_time_up must be one of {", ".join(TIME_UP_ACTIONS)}')
 
+    saved_modes = _validate_saved_modes(data.get('saved_modes'), mode)
+
     return {
         'mode': mode,
         'allowed_apps': allowed,
@@ -165,6 +227,7 @@ def validate_policy(data):
         'allowed_hours': hours,
         'app_limits': app_limits,
         'on_time_up': on_time_up,
+        'saved_modes': saved_modes,
     }
 
 

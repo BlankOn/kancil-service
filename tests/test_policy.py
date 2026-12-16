@@ -1,7 +1,7 @@
 import unittest
 
 from kancil.policy import (
-    PolicyError, is_app_allowed, normalize_app_id, validate_policy,
+    PolicyError, is_app_allowed, normalize_app_id, switch_mode, validate_policy,
     within_allowed_hours,
 )
 
@@ -17,6 +17,7 @@ class ValidatePolicyTest(unittest.TestCase):
             'allowed_hours': None,
             'app_limits': {},
             'on_time_up': 'rest',
+            'saved_modes': {},
         })
 
     def test_app_ids_are_normalized_and_deduplicated(self):
@@ -114,6 +115,64 @@ class AllowedHoursTest(unittest.TestCase):
         self.assertTrue(within_allowed_hours(policy, 60))
         self.assertFalse(within_allowed_hours(policy, 2 * 60))
         self.assertFalse(within_allowed_hours(policy, 12 * 60))
+
+
+class SwitchModeTest(unittest.TestCase):
+    PRESCHOOL = {
+        'mode': 'preschool',
+        'allowed_apps': ['tuxpaint.desktop', 'org.gnome.Calculator.desktop'],
+        'blocked_apps': [],
+        'daily_limit_minutes': 45,
+        'allowed_hours': {'start': '07:00', 'end': '18:00'},
+        'app_limits': {'tuxpaint.desktop': 20},
+        'on_time_up': 'rest',
+    }
+
+    def test_round_trip_keeps_each_mode(self):
+        school = validate_policy(switch_mode(self.PRESCHOOL, 'school'))
+        self.assertIsNone(school['allowed_apps'])
+        self.assertEqual(school['saved_modes']['preschool']['allowed_apps'],
+                         self.PRESCHOOL['allowed_apps'])
+        # Change school's own settings, then go back.
+        school['daily_limit_minutes'] = 120
+        school['blocked_apps'] = ['steam.desktop']
+        school['app_limits'] = {}
+        back = validate_policy(switch_mode(school, 'preschool'))
+        for key in ('allowed_apps', 'daily_limit_minutes', 'allowed_hours',
+                    'app_limits', 'blocked_apps'):
+            self.assertEqual(back[key], self.PRESCHOOL[key], key)
+        self.assertEqual(back['saved_modes']['school']['daily_limit_minutes'], 120)
+        self.assertEqual(back['saved_modes']['school']['blocked_apps'], ['steam.desktop'])
+        # And school again gets its own back.
+        again = validate_policy(switch_mode(back, 'school'))
+        self.assertEqual(again['daily_limit_minutes'], 120)
+        self.assertEqual(again['blocked_apps'], ['steam.desktop'])
+
+    def test_first_switch_starts_from_current_settings(self):
+        preschool = switch_mode({'mode': 'school', 'daily_limit_minutes': 90}, 'preschool')
+        self.assertEqual(preschool['allowed_apps'], [])
+        self.assertEqual(preschool['daily_limit_minutes'], 90)
+        self.assertEqual(switch_mode(preschool, 'preschool'), preschool)
+        with self.assertRaises(PolicyError):
+            switch_mode(preschool, 'toddler')
+
+    def test_saved_modes_are_validated(self):
+        with self.assertRaises(PolicyError):
+            validate_policy({'mode': 'school', 'saved_modes': {'toddler': {}}})
+        with self.assertRaises(PolicyError):
+            validate_policy({'mode': 'school', 'saved_modes': {'preschool': {'colour': 1}}})
+        with self.assertRaises(PolicyError):  # preschool needs an app list
+            validate_policy({'mode': 'school', 'saved_modes': {'preschool': {}}})
+        with self.assertRaises(PolicyError):
+            validate_policy({'mode': 'school', 'saved_modes': []})
+        # The mode in use is never kept twice.
+        policy = validate_policy({'mode': 'school', 'saved_modes': {'school': {}}})
+        self.assertEqual(policy['saved_modes'], {})
+        # Saved app ids are normalized like the top-level ones.
+        policy = validate_policy({'mode': 'school', 'saved_modes': {
+            'preschool': {'allowed_apps': ['tuxpaint']}}})
+        self.assertEqual(policy['saved_modes']['preschool']['allowed_apps'],
+                         ['tuxpaint.desktop'])
 
 
 if __name__ == '__main__':

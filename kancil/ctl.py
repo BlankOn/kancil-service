@@ -26,6 +26,7 @@ gi.require_version('Gio', '2.0')
 from gi.repository import Gio, GLib
 
 from . import BUS_NAME, INTERFACE, OBJECT_PATH
+from .policy import switch_mode
 
 # Default for options where "none" is a real value, to tell "not given" apart.
 _UNSET = object()
@@ -158,7 +159,8 @@ def _set_policy(client, args):
         return json.loads(text)
     policy = client.json('GetPolicy', '(s)', (args.user,)) or {'mode': 'school'}
     if args.mode:
-        policy['mode'] = args.mode
+        # Each mode keeps its own apps and limits (see switch_mode).
+        policy = switch_mode(policy, args.mode)
     if args.allow_all:
         policy['allowed_apps'] = None
     if args.allow:

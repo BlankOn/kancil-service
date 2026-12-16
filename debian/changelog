@@ -1,3 +1,12 @@
+kancil-service (0.2.1-1) sinambung; urgency=medium
+
+  * Policies keep the settings of the mode not in use (saved_modes):
+    switching a child to school and back to preschool brings the preschool
+    apps, screen time and other limits back. kancilctl set --mode switches
+    this way too.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Wed, 16 Dec 2026 23:00:32 +0700
+
 kancil-service (0.2.0-1) sinambung; urgency=medium
 
   * Parent PIN held by kancild, set at runtime from the Kancil Control

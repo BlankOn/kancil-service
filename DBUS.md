@@ -84,17 +84,24 @@ Policy JSON:
   "daily_limit_minutes": 120,
   "allowed_hours": {"start": "07:00", "end": "20:00"},
   "app_limits": {"org.kde.krita.desktop": 30},
-  "on_time_up": "rest"
+  "on_time_up": "rest",
+  "saved_modes": {
+    "preschool": {"allowed_apps": ["tuxpaint.desktop"], "daily_limit_minutes": 45}
+  }
 }
 ```
 
 - `mode`: `preschool` or `school`. Preschool requires `allowed_apps`.
-- `allowed_apps`: list of desktop ids in home order, or `null` for no allow-list.
+- `allowed_apps`: list of desktop ids, or `null` for no allow-list. The
+  order of the preschool home is the child's, kept by the desktop.
 - `blocked_apps`: always blocked, even if also allowed.
 - `daily_limit_minutes`: `0`..`1440`, or `null` for no limit.
 - `allowed_hours`: `{"start": "HH:MM", "end": "HH:MM"}` or `null`.
 - `app_limits`: daily minutes per app; app time also counts overall.
 - `on_time_up`: `rest` (default; older `lock` means the same) or `logout`.
+- `saved_modes`: the settings above (all but `mode`) of the mode not in use,
+  so switching to school and back to preschool brings the preschool apps and
+  limits back. Not enforced. `kancilctl set --mode` switches this way.
 
 Usage JSON (`GetUsage`), in local time; app `""` is time that could not be
 attributed to an app:
