@@ -1,3 +1,11 @@
+kancil-service (0.2.5-1) sinambung; urgency=medium
+
+  * GNOME Settings is a parents' tool like the Kancil Control Center and
+    Warsi (the Control Center opens it for Wi-Fi and networks): never
+    stopped, and time while it is in front is not counted.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 11:10:47 +0700
+
 kancil-service (0.2.4-1) sinambung; urgency=medium
 
   * Policies have show_time_left (default true), passed on in the status,

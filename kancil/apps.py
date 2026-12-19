@@ -66,9 +66,14 @@ def is_system_helper(app_id, app_dirs=SYSTEM_APP_DIRS,
 
 
 # The parents' tools, run inside the child's session: the Kancil Control
-# Center, and Warsi (the BlankOn app store) to install more apps from it.
+# Center, Warsi (the BlankOn app store) to install more apps from it, and
+# GNOME Settings, which the Control Center opens for Wi-Fi and networks.
 # They are never stopped, and time while one is in front is not counted.
-ALWAYS_ALLOWED = {'id.blankonlinux.KancilControlCenter', 'id.blankonlinux.warsi'}
+ALWAYS_ALLOWED = {
+    'id.blankonlinux.KancilControlCenter',
+    'id.blankonlinux.warsi',
+    'org.gnome.Settings',
+}
 
 
 def is_parent_app(app_id):

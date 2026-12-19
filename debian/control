@@ -29,5 +29,6 @@ Description: Kancil parental controls service
  session is ended.
  .
  Parents manage it from the Kancil Control Center in the child's session,
- with a parent PIN set at runtime, or with kancilctl, and install more apps
- with Warsi, the BlankOn app store. Time spent in either is not counted.
+ with a parent PIN set at runtime, or with kancilctl, install more apps
+ with Warsi, the BlankOn app store, and set up Wi-Fi in GNOME Settings.
+ Time spent in these is not counted.

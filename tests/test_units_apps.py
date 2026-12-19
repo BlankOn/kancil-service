@@ -90,6 +90,7 @@ class UnitsToStopTest(unittest.TestCase):
     def test_is_parent_app(self):
         self.assertTrue(is_parent_app('id.blankonlinux.warsi.desktop'))
         self.assertTrue(is_parent_app('id.blankonlinux.KancilControlCenter'))
+        self.assertTrue(is_parent_app('org.gnome.Settings.desktop'))
         self.assertFalse(is_parent_app('tuxpaint.desktop'))
         self.assertFalse(is_parent_app(''))
 
