@@ -20,7 +20,13 @@ class ValidatePolicyTest(unittest.TestCase):
             'on_time_up': 'rest',
             'saved_modes': {},
             'youtube': DEFAULT_YOUTUBE,
+            'show_time_left': True,
         })
+
+    def test_show_time_left(self):
+        self.assertFalse(validate_policy({'mode': 'school', 'show_time_left': False})['show_time_left'])
+        with self.assertRaises(PolicyError):
+            validate_policy({'mode': 'school', 'show_time_left': 'no'})
 
     def test_app_ids_are_normalized_and_deduplicated(self):
         policy = validate_policy({

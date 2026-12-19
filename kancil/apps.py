@@ -65,15 +65,22 @@ def is_system_helper(app_id, app_dirs=SYSTEM_APP_DIRS,
     return False
 
 
-# Never stopped: the parents' own tool runs inside the child's session.
-ALWAYS_ALLOWED = {'id.blankonlinux.KancilControlCenter'}
+# The parents' tools, run inside the child's session: the Kancil Control
+# Center, and Warsi (the BlankOn app store) to install more apps from it.
+# They are never stopped, and time while one is in front is not counted.
+ALWAYS_ALLOWED = {'id.blankonlinux.KancilControlCenter', 'id.blankonlinux.warsi'}
+
+
+def is_parent_app(app_id):
+    """Whether @app_id (with or without .desktop) is one of the parents' tools."""
+    return normalize_app_id(app_id) in ALWAYS_ALLOWED
 
 
 def units_to_stop(policy, units, helper_check=is_system_helper):
     """From (unit name, app id, path) tuples, pick the ones to stop."""
     if policy is None:
         return []
-    units = [u for u in units if normalize_app_id(u[1]) not in ALWAYS_ALLOWED]
+    units = [u for u in units if not is_parent_app(u[1])]
     allow_list = policy.get('allowed_apps') is not None
     result = []
     for unit in units:

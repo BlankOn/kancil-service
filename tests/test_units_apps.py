@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from kancil.apps import is_system_helper, read_desktop_entry, units_to_stop
+from kancil.apps import is_parent_app, is_system_helper, read_desktop_entry, units_to_stop
 from kancil.policy import validate_policy
 from kancil.storage import load_json, save_json
 from kancil.units import list_app_units, parse_app_unit, unescape
@@ -76,6 +76,22 @@ class UnitsToStopTest(unittest.TestCase):
                                   'blocked_apps': ['org.gnome.Helper']})
         stop = units_to_stop(policy, self.units, self.helper)
         self.assertEqual([u[1] for u in stop], ['firefox', 'org.gnome.Helper'])
+
+    def test_parents_tools_are_never_stopped(self):
+        units = self.units + [
+            ('app-gnome-cc-4.scope', 'id.blankonlinux.KancilControlCenter', '/c'),
+            ('app-gnome-warsi-5.scope', 'id.blankonlinux.warsi', '/w'),
+        ]
+        policy = validate_policy({'mode': 'preschool', 'allowed_apps': ['tuxpaint'],
+                                  'blocked_apps': ['id.blankonlinux.warsi']})
+        stop = units_to_stop(policy, units, self.helper)
+        self.assertEqual([u[1] for u in stop], ['firefox'])
+
+    def test_is_parent_app(self):
+        self.assertTrue(is_parent_app('id.blankonlinux.warsi.desktop'))
+        self.assertTrue(is_parent_app('id.blankonlinux.KancilControlCenter'))
+        self.assertFalse(is_parent_app('tuxpaint.desktop'))
+        self.assertFalse(is_parent_app(''))
 
     def test_block_list(self):
         policy = validate_policy({'mode': 'school', 'blocked_apps': ['firefox']})

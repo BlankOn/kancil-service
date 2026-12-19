@@ -15,7 +15,8 @@ Depends: ${misc:Depends},
          python3-gi,
          gir1.2-glib-2.0,
          dbus,
-         systemd
+         systemd,
+         warsi
 Description: Kancil parental controls service
  Kancil is the BlankOn desktop for children (the kancil-gnome-shell-extension
  package), with a "preschool" (tablet-like) and a "school" (desktop) mode.
@@ -28,4 +29,5 @@ Description: Kancil parental controls service
  session is ended.
  .
  Parents manage it from the Kancil Control Center in the child's session,
- with a parent PIN set at runtime, or with kancilctl.
+ with a parent PIN set at runtime, or with kancilctl, and install more apps
+ with Warsi, the BlankOn app store. Time spent in either is not counted.

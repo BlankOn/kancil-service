@@ -11,8 +11,12 @@ A policy is a JSON object stored per user name:
       "app_limits": {"tuxpaint.desktop": 30, ...},
       "on_time_up": "rest" | "logout",
       "saved_modes": {"school": {...the settings above, without "mode"...}},
-      "youtube": [{"kind": "channel", "id": "@SesameStreet", "title": "..."}, ...]
+      "youtube": [{"kind": "channel", "id": "@SesameStreet", "title": "..."}, ...],
+      "show_time_left": true
     }
+
+`show_time_left` says whether the desktop shows the time left on the top
+bar ("Time left: 3 min"). Shared by both modes; true when missing.
 
 `youtube` is the list of channels, videos and playlists a video app for
 children may show (see youtube.py). It is shared by both modes. A policy
@@ -183,7 +187,8 @@ def validate_policy(data):
         raise PolicyError('policy must be a JSON object')
 
     known = {'mode', 'allowed_apps', 'blocked_apps', 'daily_limit_minutes',
-             'allowed_hours', 'app_limits', 'on_time_up', 'saved_modes', 'youtube'}
+             'allowed_hours', 'app_limits', 'on_time_up', 'saved_modes', 'youtube',
+             'show_time_left'}
     unknown = sorted(set(data) - known)
     if unknown:
         raise PolicyError(f'unknown policy keys: {", ".join(unknown)}')
@@ -226,6 +231,10 @@ def validate_policy(data):
 
     saved_modes = _validate_saved_modes(data.get('saved_modes'), mode)
 
+    show_time_left = data.get('show_time_left', True)
+    if not isinstance(show_time_left, bool):
+        raise PolicyError('show_time_left must be true or false')
+
     try:
         youtube = validate_youtube(data.get('youtube'))
     except YoutubeError as e:
@@ -241,6 +250,7 @@ def validate_policy(data):
         'on_time_up': on_time_up,
         'saved_modes': saved_modes,
         'youtube': youtube,
+        'show_time_left': show_time_left,
     }
 
 

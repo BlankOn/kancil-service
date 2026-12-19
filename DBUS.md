@@ -33,6 +33,7 @@ Status JSON for a managed user:
   "extra_seconds": 0,
   "remaining_seconds": 2400,
   "on_time_up": "rest",
+  "show_time_left": true,
   "apps": {
     "tuxpaint.desktop": {"limit_seconds": 1800, "used_seconds": 600,
                          "extra_seconds": 0, "remaining_seconds": 1200}
@@ -92,7 +93,8 @@ Policy JSON:
   "youtube": [
     {"kind": "channel", "id": "@SesameStreet", "title": "Sesame Street"},
     {"kind": "video", "id": "dQw4w9WgXcQ", "title": ""}
-  ]
+  ],
+  "show_time_left": true
 }
 ```
 
@@ -107,6 +109,8 @@ Policy JSON:
 - `saved_modes`: the settings above (all but `mode`) of the mode not in use,
   so switching to school and back to preschool brings the preschool apps and
   limits back. Not enforced. `kancilctl set --mode` switches this way.
+- `show_time_left`: whether the desktop shows the time left on the top bar
+  (default `true`), shared by both modes.
 - `youtube`: the YouTube allow-list ("Nonton" in the Control Center), shared
   by both modes, at most 500 entries. `kind` is `channel` (id `UC…` or a
   handle `@name`), `video` (11-character id) or `playlist`; `title` is for

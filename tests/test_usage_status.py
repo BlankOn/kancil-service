@@ -115,6 +115,14 @@ class StatusTest(unittest.TestCase):
         self.assertIsNone(status['remaining_seconds'])
         self.assertTrue(status['can_use'])
 
+    def test_show_time_left_in_status(self):
+        ledger = UsageLedger()
+        on = build_status('ani', validate_policy({'mode': 'school'}), ledger, '2026-12-19', 600)
+        self.assertTrue(on['show_time_left'])
+        off = build_status('ani', validate_policy({'mode': 'school', 'show_time_left': False}),
+                           ledger, '2026-12-19', 600)
+        self.assertFalse(off['show_time_left'])
+
     def test_time_up_is_not_counted(self):
         # A parent's extra time is not eaten by time on the rest screen.
         policy = validate_policy({'mode': 'school', 'daily_limit_minutes': 0})

@@ -1,3 +1,13 @@
+kancil-service (0.2.4-1) sinambung; urgency=medium
+
+  * Policies have show_time_left (default true), passed on in the status,
+    to show or hide the time left on the desktop's top bar.
+  * Warsi, the BlankOn app store, is a parents' tool like the Kancil
+    Control Center: never stopped, and time while either is in front is
+    not counted as screen time. Depends on warsi.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 10:33:52 +0700
+
 kancil-service (0.2.3-1) sinambung; urgency=medium
 
   * Screen time no longer counts while time is up (the rest screen) or
