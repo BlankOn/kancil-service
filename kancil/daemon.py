@@ -33,7 +33,7 @@ from .activity import ActivityStore, usage_report
 from .apps import is_parent_app, units_to_stop
 from .auth import Backoff, PinError, UnlockTable, hash_pin, validate_pin, verify_pin
 from .policy import PolicyError, is_app_allowed, normalize_app_id, validate_policy
-from .status import build_status, countable_seconds, crossed_thresholds
+from .status import build_status, countable_seconds, crossed_thresholds, passed_thresholds
 from .storage import load_json, save_json
 from .units import kill_cgroup, list_app_units
 from .usage import UsageLedger
@@ -383,12 +383,21 @@ class Daemon:
         self._blocked_seen[user] = current
 
     def _rearm(self, user):
-        """Forget warnings and time-up state after the budget changed."""
-        self._warned.pop(user, None)
-        self._app_warned.pop(user, None)
+        """Start over after the budget changed (extra time, a new policy).
+
+        Warnings for what is left now count as given: a change must not warn
+        by itself ("10 minutes left" for every app right after a parent added
+        time). The next threshold crossed warns as usual.
+        """
         self._app_time_up.pop(user, None)
         self._can_use.pop(user, None)
         self._time_up_since.pop(user, None)
+        date, _minute = _today()
+        status = self._status_of(user)
+        self._warned[user] = (date, passed_thresholds(status.get('remaining_seconds')))
+        self._app_warned[user] = (date, {
+            app: passed_thresholds(info['remaining_seconds'])
+            for app, info in status.get('apps', {}).items()})
 
     def _changed(self, user):
         self._rearm(user)

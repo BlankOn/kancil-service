@@ -1,7 +1,7 @@
 import unittest
 
 from kancil.policy import validate_policy
-from kancil.status import build_status, countable_seconds, crossed_thresholds
+from kancil.status import build_status, countable_seconds, crossed_thresholds, passed_thresholds
 from kancil.usage import UsageLedger
 
 
@@ -144,6 +144,17 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(countable_seconds('ani', hours, ledger, '2026-12-19', 20 * 60, 10), 0)
         self.assertEqual(countable_seconds('ani', hours, ledger, '2026-12-19', 8 * 60, 10), 10)
         self.assertEqual(countable_seconds('ani', free, ledger, '2026-12-19', 600, 0), 0)
+
+    def test_passed_thresholds(self):
+        self.assertEqual(passed_thresholds(None), set())
+        self.assertEqual(passed_thresholds(3600), set())
+        self.assertEqual(passed_thresholds(600), {600})
+        self.assertEqual(passed_thresholds(240), {600, 300})
+        self.assertEqual(passed_thresholds(0), {600, 300, 60})
+        # After extra time, nothing is due right away; the next one is.
+        warned = passed_thresholds(480)
+        self.assertEqual(crossed_thresholds(480, warned), [])
+        self.assertEqual(crossed_thresholds(290, warned), [300])
 
     def test_crossed_thresholds(self):
         self.assertEqual(crossed_thresholds(None, set()), [])

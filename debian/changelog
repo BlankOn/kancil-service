@@ -1,3 +1,11 @@
+kancil-service (0.2.7-1) sinambung; urgency=medium
+
+  * Adding time or changing a policy no longer repeats the "minutes left"
+    warnings already given (for example "Firefox: 10 minutes" right after
+    a parent added time); only crossing a threshold again warns.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 12:04:15 +0700
+
 kancil-service (0.2.6-1) sinambung; urgency=medium
 
   * The default YouTube list has ten more Indonesian channels, checked on

@@ -68,6 +68,18 @@ def countable_seconds(user, policy, ledger, date, minute_of_day, seconds):
     return float(min(seconds, remaining))
 
 
+def passed_thresholds(remaining):
+    """The warning thresholds @remaining seconds is already at or below.
+
+    After the budget changes (extra time, a new limit), these count as
+    warned: only crossing a threshold again later warns, not the change
+    itself.
+    """
+    if remaining is None:
+        return set()
+    return {t for t in WARNING_THRESHOLDS if remaining <= t}
+
+
 def crossed_thresholds(remaining, already_warned):
     """Thresholds reached that were not warned about yet today.
 
