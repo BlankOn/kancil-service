@@ -115,6 +115,11 @@ class StatusTest(unittest.TestCase):
         self.assertIsNone(status['remaining_seconds'])
         self.assertTrue(status['can_use'])
 
+    def test_app_names_in_status(self):
+        policy = validate_policy({'mode': 'school', 'app_names': {'drawy': 'Menggambar'}})
+        status = build_status('ani', policy, UsageLedger(), '2026-12-19', 600)
+        self.assertEqual(status['app_names'], {'drawy.desktop': 'Menggambar'})
+
     def test_show_time_left_in_status(self):
         ledger = UsageLedger()
         on = build_status('ani', validate_policy({'mode': 'school'}), ledger, '2026-12-19', 600)

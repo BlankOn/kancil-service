@@ -34,6 +34,7 @@ Status JSON for a managed user:
   "remaining_seconds": 2400,
   "on_time_up": "rest",
   "show_time_left": true,
+  "app_names": {"drawy.desktop": "Menggambar"},
   "apps": {
     "tuxpaint.desktop": {"limit_seconds": 1800, "used_seconds": 600,
                          "extra_seconds": 0, "remaining_seconds": 1200}
@@ -111,6 +112,9 @@ Policy JSON:
 - `saved_modes`: the settings above (all but `mode`) of the mode not in use,
   so switching to school and back to preschool brings the preschool apps and
   limits back. Not enforced. `kancilctl set --mode` switches this way.
+- `app_names`: names a parent gave apps for the child (`{"drawy.desktop":
+  "Menggambar"}`, at most 60 characters; an empty name means the app's own),
+  shown on the child's home. Shared by both modes. Also in the status.
 - `show_time_left`: whether the desktop shows the time left on the top bar
   (default `true`), shared by both modes.
 - `youtube`: the YouTube allow-list ("Nonton" in the Control Center), shared

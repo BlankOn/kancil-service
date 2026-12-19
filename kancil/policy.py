@@ -12,8 +12,13 @@ A policy is a JSON object stored per user name:
       "on_time_up": "rest" | "logout",
       "saved_modes": {"school": {...the settings above, without "mode"...}},
       "youtube": [{"kind": "channel", "id": "@SesameStreet", "title": "..."}, ...],
-      "show_time_left": true
+      "show_time_left": true,
+      "app_names": {"drawy.desktop": "Menggambar", ...}
     }
+
+`app_names` are names a parent gave apps for the child ("Menggambar" for
+Drawy), shown on the child's home instead of the app's own name. Shared by
+both modes.
 
 `show_time_left` says whether the desktop shows the time left on the top
 bar ("Time left: 3 min"). Shared by both modes; true when missing.
@@ -117,6 +122,28 @@ def _validate_app_limits(value):
     return result
 
 
+# Longest name a parent can give an app.
+MAX_APP_NAME = 60
+
+
+def _validate_app_names(value):
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise PolicyError('app_names must map desktop file ids to names')
+    result = {}
+    for app, name in value.items():
+        app_id = normalize_app_id(app)
+        if not app_id or not _APP_ID_RE.match(app_id):
+            raise PolicyError(f'app_names has an invalid app id: {app!r}')
+        if not isinstance(name, str):
+            raise PolicyError(f'app_names[{app}] must be a string')
+        name = ' '.join(name.split())[:MAX_APP_NAME]
+        if name:  # An empty name means the app's own name.
+            result[app_id + '.desktop'] = name
+    return result
+
+
 def parse_time(value):
     """Parse "HH:MM" into minutes since midnight."""
     if not isinstance(value, str):
@@ -188,7 +215,7 @@ def validate_policy(data):
 
     known = {'mode', 'allowed_apps', 'blocked_apps', 'daily_limit_minutes',
              'allowed_hours', 'app_limits', 'on_time_up', 'saved_modes', 'youtube',
-             'show_time_left'}
+             'show_time_left', 'app_names'}
     unknown = sorted(set(data) - known)
     if unknown:
         raise PolicyError(f'unknown policy keys: {", ".join(unknown)}')
@@ -231,6 +258,8 @@ def validate_policy(data):
 
     saved_modes = _validate_saved_modes(data.get('saved_modes'), mode)
 
+    app_names = _validate_app_names(data.get('app_names'))
+
     show_time_left = data.get('show_time_left', True)
     if not isinstance(show_time_left, bool):
         raise PolicyError('show_time_left must be true or false')
@@ -251,6 +280,7 @@ def validate_policy(data):
         'saved_modes': saved_modes,
         'youtube': youtube,
         'show_time_left': show_time_left,
+        'app_names': app_names,
     }
 
 

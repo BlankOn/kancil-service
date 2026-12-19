@@ -40,6 +40,8 @@ def build_status(user, policy, ledger, date, minute_of_day):
         'remaining_seconds': remaining,
         'on_time_up': policy.get('on_time_up', 'rest'),
         'show_time_left': policy.get('show_time_left', True),
+        # Names a parent gave apps for the child's home.
+        'app_names': policy.get('app_names', {}),
         # Apps with their own daily limit, and the ones whose time is up.
         'apps': apps,
         'apps_time_up': [app for app, info in apps.items() if info['remaining_seconds'] == 0],

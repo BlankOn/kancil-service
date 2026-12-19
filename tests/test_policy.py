@@ -21,7 +21,20 @@ class ValidatePolicyTest(unittest.TestCase):
             'saved_modes': {},
             'youtube': [dict(e, enabled=True) for e in DEFAULT_YOUTUBE],
             'show_time_left': True,
+            'app_names': {},
         })
+
+    def test_app_names(self):
+        policy = validate_policy({'mode': 'school', 'app_names': {
+            'drawy': '  Menggambar  ', 'org.gnome.Calculator.desktop': '',
+            'tuxpaint.desktop': 'Melukis   bersama ' + 'x' * 80}})
+        self.assertEqual(policy['app_names']['drawy.desktop'], 'Menggambar')
+        self.assertNotIn('org.gnome.Calculator.desktop', policy['app_names'])
+        self.assertEqual(len(policy['app_names']['tuxpaint.desktop']), 60)
+        self.assertTrue(policy['app_names']['tuxpaint.desktop'].startswith('Melukis bersama x'))
+        for bad in ([], {'bad id!': 'x'}, {'drawy': 3}):
+            with self.assertRaises(PolicyError):
+                validate_policy({'mode': 'school', 'app_names': bad})
 
     def test_show_time_left(self):
         self.assertFalse(validate_policy({'mode': 'school', 'show_time_left': False})['show_time_left'])
