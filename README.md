@@ -45,6 +45,10 @@ For every managed child account:
   and records focus intervals in SQLite (kept 90 days). `GetUsage` returns
   totals per app, per day and per hour of the day for the Control Center's
   dashboard. Time that cannot be attributed is recorded as app `""`.
+- **YouTube allow-list**: the channels, videos and playlists a child may
+  watch (the Control Center's "Watch" page), starting with a default list of
+  children's channels. `kancild` only keeps it: a video app for children
+  reads it with `GetYoutubeAllowList()` and shows only what is on it.
 - **Signals** for the desktop: warnings at 10, 5 and 1 minute left (overall
   and per app), time up, app blocked, policy changed.
 

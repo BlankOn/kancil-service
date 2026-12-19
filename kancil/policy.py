@@ -10,8 +10,13 @@ A policy is a JSON object stored per user name:
       "allowed_hours": {"start": "07:00", "end": "19:00"} | null,
       "app_limits": {"tuxpaint.desktop": 30, ...},
       "on_time_up": "rest" | "logout",
-      "saved_modes": {"school": {...the settings above, without "mode"...}}
+      "saved_modes": {"school": {...the settings above, without "mode"...}},
+      "youtube": [{"kind": "channel", "id": "@SesameStreet", "title": "..."}, ...]
     }
+
+`youtube` is the list of channels, videos and playlists a video app for
+children may show (see youtube.py). It is shared by both modes. A policy
+without it gets the default list.
 
 `saved_modes` keeps the settings of the mode that is not in use, so a
 parent can switch a child to school and back to preschool without setting
@@ -34,6 +39,8 @@ This module has no gi imports so it can be unit tested with plain Python.
 """
 
 import re
+
+from .youtube import YoutubeError, validate_youtube
 
 MODES = ('preschool', 'school')
 TIME_UP_ACTIONS = ('rest', 'logout')
@@ -176,7 +183,7 @@ def validate_policy(data):
         raise PolicyError('policy must be a JSON object')
 
     known = {'mode', 'allowed_apps', 'blocked_apps', 'daily_limit_minutes',
-             'allowed_hours', 'app_limits', 'on_time_up', 'saved_modes'}
+             'allowed_hours', 'app_limits', 'on_time_up', 'saved_modes', 'youtube'}
     unknown = sorted(set(data) - known)
     if unknown:
         raise PolicyError(f'unknown policy keys: {", ".join(unknown)}')
@@ -219,6 +226,11 @@ def validate_policy(data):
 
     saved_modes = _validate_saved_modes(data.get('saved_modes'), mode)
 
+    try:
+        youtube = validate_youtube(data.get('youtube'))
+    except YoutubeError as e:
+        raise PolicyError(str(e))
+
     return {
         'mode': mode,
         'allowed_apps': allowed,
@@ -228,6 +240,7 @@ def validate_policy(data):
         'app_limits': app_limits,
         'on_time_up': on_time_up,
         'saved_modes': saved_modes,
+        'youtube': youtube,
     }
 
 

@@ -1,5 +1,6 @@
 import unittest
 
+from kancil.youtube import DEFAULT_YOUTUBE
 from kancil.policy import (
     PolicyError, is_app_allowed, normalize_app_id, switch_mode, validate_policy,
     within_allowed_hours,
@@ -18,6 +19,7 @@ class ValidatePolicyTest(unittest.TestCase):
             'app_limits': {},
             'on_time_up': 'rest',
             'saved_modes': {},
+            'youtube': DEFAULT_YOUTUBE,
         })
 
     def test_app_ids_are_normalized_and_deduplicated(self):

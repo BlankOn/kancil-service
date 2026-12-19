@@ -1,3 +1,11 @@
+kancil-service (0.2.2-1) sinambung; urgency=medium
+
+  * Policies have a YouTube allow-list (youtube) of channels, videos and
+    playlists, with a default list of children's channels. A video app for
+    children reads it with the new GetYoutubeAllowList() D-Bus method.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 09:02:37 +0700
+
 kancil-service (0.2.1-1) sinambung; urgency=medium
 
   * Policies keep the settings of the mode not in use (saved_modes):

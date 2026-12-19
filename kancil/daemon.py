@@ -53,6 +53,9 @@ INTROSPECTION_XML = f'''
       <arg type="s" name="app_id" direction="in"/>
       <arg type="b" name="idle" direction="in"/>
     </method>
+    <method name="GetYoutubeAllowList">
+      <arg type="s" name="list_json" direction="out"/>
+    </method>
 
     <!-- Parent PIN. -->
     <method name="GetAuthState">
@@ -472,6 +475,10 @@ class Daemon:
                                        'at': time.monotonic()}
             return None
 
+        def get_youtube_allow_list():
+            policy = self.policies.get(self._caller_user(sender))
+            return self._json(None if policy is None else policy.get('youtube', []))
+
         def get_auth_state():
             return self._json({
                 'pin_set': bool(self.pin_record),
@@ -603,6 +610,7 @@ class Daemon:
             'GetStatus': get_status,
             'IsAppAllowed': app_allowed,
             'ReportActivity': report_activity,
+            'GetYoutubeAllowList': get_youtube_allow_list,
             'GetAuthState': get_auth_state,
             'Unlock': unlock,
             'Lock': lock,

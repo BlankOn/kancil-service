@@ -15,6 +15,7 @@ API easy to use from GJS (the extension) and Python (the Control Center).
 | `GetStatus()` | `s` status JSON | Status of the calling user. |
 | `IsAppAllowed(s app_id)` | `b` | False when the policy forbids it or its time is up today. |
 | `ReportActivity(s app_id, b idle)` | | The app in front (`""` for none) and whether the user is idle. Send on every change and at least every 30 s; reports older than 90 s are ignored. |
+| `GetYoutubeAllowList()` | `s` list JSON | The YouTube channels, videos and playlists the calling user may watch (see below), or `null` when not managed. For a video app for children. |
 
 Status JSON for a managed user:
 
@@ -87,7 +88,11 @@ Policy JSON:
   "on_time_up": "rest",
   "saved_modes": {
     "preschool": {"allowed_apps": ["tuxpaint.desktop"], "daily_limit_minutes": 45}
-  }
+  },
+  "youtube": [
+    {"kind": "channel", "id": "@SesameStreet", "title": "Sesame Street"},
+    {"kind": "video", "id": "dQw4w9WgXcQ", "title": ""}
+  ]
 }
 ```
 
@@ -102,6 +107,13 @@ Policy JSON:
 - `saved_modes`: the settings above (all but `mode`) of the mode not in use,
   so switching to school and back to preschool brings the preschool apps and
   limits back. Not enforced. `kancilctl set --mode` switches this way.
+- `youtube`: the YouTube allow-list ("Nonton" in the Control Center), shared
+  by both modes, at most 500 entries. `kind` is `channel` (id `UC…` or a
+  handle `@name`), `video` (11-character id) or `playlist`; `title` is for
+  people and may be empty. A policy without the key gets a default list of
+  children's channels; `[]` means nothing may be watched. kancild only keeps
+  the list: the video app reads it with `GetYoutubeAllowList()` and re-reads
+  it on `PolicyChanged` for its user.
 
 Usage JSON (`GetUsage`), in local time; app `""` is time that could not be
 attributed to an app:
