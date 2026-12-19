@@ -49,6 +49,10 @@ For every managed child account:
   store, to install more apps) and GNOME Settings (opened from the Control
   Center for Wi-Fi and networks) are never stopped, and time while one of them
   is in front does not count as the child's screen time.
+- **Touchscreen switch**: parents can turn the computer's touchscreen off
+  (for every account), so only the mouse and keyboard work. It is a udev
+  rule (`/etc/udev/rules.d/90-kancil-touchscreen.rules`) telling libinput to
+  ignore touchscreens; it lasts across reboots and applies at once.
 - **YouTube allow-list**: the channels, videos and playlists a child may
   watch (the Control Center's "Watch" page), starting with a default list of
   children's channels. `kancild` only keeps it: a video app for children

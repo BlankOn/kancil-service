@@ -19,7 +19,7 @@ class ValidatePolicyTest(unittest.TestCase):
             'app_limits': {},
             'on_time_up': 'rest',
             'saved_modes': {},
-            'youtube': DEFAULT_YOUTUBE,
+            'youtube': [dict(e, enabled=True) for e in DEFAULT_YOUTUBE],
             'show_time_left': True,
         })
 

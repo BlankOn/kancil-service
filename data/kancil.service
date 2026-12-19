@@ -19,6 +19,8 @@ StateDirectoryMode=0700
 # so the cgroup tree must stay writable (no ProtectControlGroups).
 ProtectSystem=strict
 ReadWritePaths=/sys/fs/cgroup
+# The touchscreen switch writes its udev rule there (kancil/touchscreen.py).
+ReadWritePaths=-/etc/udev/rules.d
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

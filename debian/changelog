@@ -1,3 +1,14 @@
+kancil-service (0.2.8-1) sinambung; urgency=medium
+
+  * YouTube entries can be switched off without removing them ("enabled");
+    GetYoutubeAllowList() gives only the enabled ones.
+  * Touchscreen switch for the whole computer: GetTouchscreen() and
+    SetTouchscreen(b) (parent PIN), through a udev rule telling libinput to
+    ignore touchscreens, applied at once by replugging them. The service
+    may now write /etc/udev/rules.d.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 12:24:17 +0700
+
 kancil-service (0.2.7-1) sinambung; urgency=medium
 
   * Adding time or changing a policy no longer repeats the "minutes left"

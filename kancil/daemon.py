@@ -37,6 +37,8 @@ from .status import build_status, countable_seconds, crossed_thresholds, passed_
 from .storage import load_json, save_json
 from .units import kill_cgroup, list_app_units
 from .usage import UsageLedger
+from .touchscreen import Touchscreen, TouchscreenError
+from .youtube import enabled_entries
 
 INTROSPECTION_XML = f'''
 <node>
@@ -55,6 +57,14 @@ INTROSPECTION_XML = f'''
     </method>
     <method name="GetYoutubeAllowList">
       <arg type="s" name="list_json" direction="out"/>
+    </method>
+
+    <!-- The computer's touchscreen, for every account. -->
+    <method name="GetTouchscreen">
+      <arg type="s" name="state_json" direction="out"/>
+    </method>
+    <method name="SetTouchscreen">
+      <arg type="b" name="enabled" direction="in"/>
     </method>
 
     <!-- Parent PIN. -->
@@ -200,6 +210,14 @@ class Daemon:
         self.ledger = UsageLedger(load_json(self.usage_path, {}))
         self.pin_record = load_json(self.auth_path, {}).get('pin')
         self.activity = ActivityStore(os.path.join(args.state_dir, 'activity.db'))
+        if args.session:
+            # Development: no root, so a rule file in the state directory and
+            # no udev calls.
+            self.touchscreen = Touchscreen(
+                rule_path=os.path.join(args.state_dir, 'touchscreen.rules'),
+                run=lambda argv: print(f'kancil: (development) would run {" ".join(argv)}'))
+        else:
+            self.touchscreen = Touchscreen()
 
         self.unlocks = UnlockTable()
         self.backoff = Backoff()
@@ -496,7 +514,19 @@ class Daemon:
 
         def get_youtube_allow_list():
             policy = self.policies.get(self._caller_user(sender))
-            return self._json(None if policy is None else policy.get('youtube', []))
+            return self._json(None if policy is None else enabled_entries(policy.get('youtube', [])))
+
+        def get_touchscreen():
+            return self._json(self.touchscreen.state())
+
+        def set_touchscreen():
+            # The whole computer, every account: parents only.
+            self._require_manage(sender)
+            try:
+                self.touchscreen.set_enabled(bool(args[0]))
+            except TouchscreenError as e:
+                raise DBusError('Failed', str(e))
+            return None
 
         def get_auth_state():
             return self._json({
@@ -630,6 +660,8 @@ class Daemon:
             'IsAppAllowed': app_allowed,
             'ReportActivity': report_activity,
             'GetYoutubeAllowList': get_youtube_allow_list,
+            'GetTouchscreen': get_touchscreen,
+            'SetTouchscreen': set_touchscreen,
             'GetAuthState': get_auth_state,
             'Unlock': unlock,
             'Lock': lock,

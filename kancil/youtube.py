@@ -12,7 +12,9 @@ Each entry is an object:
     {"kind": "playlist", "id": "PL...", "title": "..."}
 
 A channel is a channel id (`UC` + 22 characters) or a handle (`@name`).
-`title` is what the parent sees and may be empty.
+`title` is what the parent sees and may be empty. `enabled` (default true)
+lets a parent switch an entry off without removing it; only enabled
+entries are given to video apps (enabled_entries).
 
 No gi imports, so it can be unit tested with plain Python.
 """
@@ -100,7 +102,7 @@ def validate_youtube(value):
     None (the key missing) gives the default list.
     """
     if value is None:
-        return [dict(entry) for entry in DEFAULT_YOUTUBE]
+        return [dict(entry, enabled=True) for entry in DEFAULT_YOUTUBE]
     if not isinstance(value, list):
         raise YoutubeError('youtube must be a list of entries')
     if len(value) > MAX_ENTRIES:
@@ -109,7 +111,7 @@ def validate_youtube(value):
     for item in value:
         if not isinstance(item, dict):
             raise YoutubeError('youtube entries must be objects')
-        unknown = sorted(set(item) - {'kind', 'id', 'title'})
+        unknown = sorted(set(item) - {'kind', 'id', 'title', 'enabled'})
         if unknown:
             raise YoutubeError(f'youtube entry has unknown keys: {", ".join(unknown)}')
         kind = item.get('kind')
@@ -121,9 +123,19 @@ def validate_youtube(value):
         title = item.get('title', '')
         if not isinstance(title, str):
             raise YoutubeError('youtube entry title must be a string')
-        entry = {'kind': kind, 'id': ident.strip(), 'title': title.strip()[:MAX_TITLE]}
+        enabled = item.get('enabled', True)
+        if not isinstance(enabled, bool):
+            raise YoutubeError('youtube entry enabled must be true or false')
+        entry = {'kind': kind, 'id': ident.strip(), 'title': title.strip()[:MAX_TITLE],
+                 'enabled': enabled}
         key = entry_key(entry)
         if key not in seen:
             seen.add(key)
             result.append(entry)
     return result
+
+
+def enabled_entries(entries):
+    """The entries a video app may show: the enabled ones, without the flag."""
+    return [{k: v for k, v in entry.items() if k != 'enabled'}
+            for entry in entries or [] if entry.get('enabled', True)]

@@ -15,7 +15,7 @@ API easy to use from GJS (the extension) and Python (the Control Center).
 | `GetStatus()` | `s` status JSON | Status of the calling user. |
 | `IsAppAllowed(s app_id)` | `b` | False when the policy forbids it or its time is up today. |
 | `ReportActivity(s app_id, b idle)` | | The app in front (`""` for none) and whether the user is idle. Send on every change and at least every 30 s; reports older than 90 s are ignored. |
-| `GetYoutubeAllowList()` | `s` list JSON | The YouTube channels, videos and playlists the calling user may watch (see below), or `null` when not managed. For a video app for children. |
+| `GetYoutubeAllowList()` | `s` list JSON | The YouTube channels, videos and playlists the calling user may watch (the enabled entries of `youtube`, see below, without the `enabled` flag), or `null` when not managed. For a video app for children. |
 
 Status JSON for a managed user:
 
@@ -71,6 +71,8 @@ also change their own policy.
 | `GetPolicy(s user) → s` | Policy JSON, or `null` when not managed. |
 | `SetPolicy(s user, s policy_json)` | Create or replace. Applied immediately. |
 | `RemovePolicy(s user)` | Stop managing `user`. |
+| `GetTouchscreen() → s` | `{"present": b, "enabled": b}` for the whole computer. Anyone may read it. |
+| `SetTouchscreen(b enabled)` | Switch the computer's touchscreen on or off, for every account (a udev rule in `/etc/udev/rules.d/90-kancil-touchscreen.rules`; touchscreens are replugged so it applies at once). Needs the PIN (or root). |
 | `GrantExtraTime(s user, u minutes)` | Extra minutes for today (1..1440). |
 | `GrantAppExtraTime(s user, s app_id, u minutes)` | Extra minutes of one app for today. |
 | `ResetUsage(s user)` | Reset today's used and extra time. |
@@ -114,7 +116,8 @@ Policy JSON:
 - `youtube`: the YouTube allow-list ("Nonton" in the Control Center), shared
   by both modes, at most 500 entries. `kind` is `channel` (id `UC…` or a
   handle `@name`), `video` (11-character id) or `playlist`; `title` is for
-  people and may be empty. A policy without the key gets a default list of
+  people and may be empty; `enabled` (default `true`) switches an entry off
+  without removing it. A policy without the key gets a default list of
   children's channels; `[]` means nothing may be watched. kancild only keeps
   the list: the video app reads it with `GetYoutubeAllowList()` and re-reads
   it on `PolicyChanged` for its user.
