@@ -33,7 +33,7 @@ from .activity import ActivityStore, usage_report
 from .apps import units_to_stop
 from .auth import Backoff, PinError, UnlockTable, hash_pin, validate_pin, verify_pin
 from .policy import PolicyError, is_app_allowed, normalize_app_id, validate_policy
-from .status import build_status, crossed_thresholds
+from .status import build_status, countable_seconds, crossed_thresholds
 from .storage import load_json, save_json
 from .units import kill_cgroup, list_app_units
 from .usage import UsageLedger
@@ -251,7 +251,10 @@ class Daemon:
     def _tick(self):
         now = time.monotonic()
         wall = time.time()
-        # Cap the step so a suspend/resume gap is not counted as screen time.
+        # Screen time stops while suspended: time.monotonic() does not run
+        # during suspend on Linux. The cap is a second guard for long stalls.
+        # Logged out, switched away or locked sessions are not in use below,
+        # and the desktop reports idle while the screen is dark.
         delta = min(max(0.0, now - self._last_mono), self.args.tick * 3)
         self._last_mono = now
         date, minute = _today()
@@ -273,12 +276,14 @@ class Daemon:
             reporting = report is not None and now - report['at'] < REPORT_STALE_SECONDS
             idle = reporting and report['idle']
 
-            if in_use and not idle and delta > 0:
-                self.ledger.add_used(user, date, delta)
+            counted = (countable_seconds(user, policy, self.ledger, date, minute, delta)
+                       if in_use and not idle else 0.0)
+            if counted > 0:
+                self.ledger.add_used(user, date, counted)
                 app = self._validated_app(uid, report['app']) if reporting else ''
                 if app:
-                    self.ledger.add_app_used(user, date, app, delta)
-                self.activity.record(user, app, wall - delta, wall)
+                    self.ledger.add_app_used(user, date, app, counted)
+                self.activity.record(user, app, wall - counted, wall)
                 self._usage_dirty = True
 
             status = build_status(user, policy, self.ledger, date, minute)

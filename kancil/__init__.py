@@ -1,6 +1,6 @@
 """Kancil: parental controls service for Kancil, the BlankOn desktop for children."""
 
-VERSION = '0.2.2'
+VERSION = '0.2.3'
 
 BUS_NAME = 'id.blankonlinux.Kancil'
 OBJECT_PATH = '/id/blankonlinux/Kancil'

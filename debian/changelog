@@ -1,3 +1,11 @@
+kancil-service (0.2.3-1) sinambung; urgency=medium
+
+  * Screen time no longer counts while time is up (the rest screen) or
+    outside the allowed hours, and stops at the daily budget, so extra
+    time given by a parent is not eaten by time spent on the rest screen.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 10:24:47 +0700
+
 kancil-service (0.2.2-1) sinambung; urgency=medium
 
   * Policies have a YouTube allow-list (youtube) of channels, videos and

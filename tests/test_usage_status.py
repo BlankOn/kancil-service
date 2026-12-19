@@ -1,7 +1,7 @@
 import unittest
 
 from kancil.policy import validate_policy
-from kancil.status import build_status, crossed_thresholds
+from kancil.status import build_status, countable_seconds, crossed_thresholds
 from kancil.usage import UsageLedger
 
 
@@ -114,6 +114,28 @@ class StatusTest(unittest.TestCase):
         status = build_status('ani', policy, UsageLedger(), '2026-12-11', 0)
         self.assertIsNone(status['remaining_seconds'])
         self.assertTrue(status['can_use'])
+
+    def test_time_up_is_not_counted(self):
+        # A parent's extra time is not eaten by time on the rest screen.
+        policy = validate_policy({'mode': 'school', 'daily_limit_minutes': 0})
+        ledger = UsageLedger()
+        date = '2026-12-19'
+        self.assertEqual(countable_seconds('ani', policy, ledger, date, 600, 10), 0)
+        ledger.grant_extra('ani', date, 900)
+        self.assertEqual(countable_seconds('ani', policy, ledger, date, 600, 10), 10)
+        ledger.add_used('ani', date, 895)
+        # Stops at the budget.
+        self.assertEqual(countable_seconds('ani', policy, ledger, date, 600, 10), 5)
+
+    def test_outside_hours_and_no_limit(self):
+        ledger = UsageLedger()
+        free = validate_policy({'mode': 'school'})
+        self.assertEqual(countable_seconds('ani', free, ledger, '2026-12-19', 600, 10), 10)
+        hours = validate_policy({'mode': 'school',
+                                 'allowed_hours': {'start': '07:00', 'end': '19:00'}})
+        self.assertEqual(countable_seconds('ani', hours, ledger, '2026-12-19', 20 * 60, 10), 0)
+        self.assertEqual(countable_seconds('ani', hours, ledger, '2026-12-19', 8 * 60, 10), 10)
+        self.assertEqual(countable_seconds('ani', free, ledger, '2026-12-19', 600, 0), 0)
 
     def test_crossed_thresholds(self):
         self.assertEqual(crossed_thresholds(None, set()), [])

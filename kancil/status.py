@@ -49,6 +49,24 @@ def build_status(user, policy, ledger, date, minute_of_day):
     }
 
 
+def countable_seconds(user, policy, ledger, date, minute_of_day, seconds):
+    """How much of @seconds of use counts as screen time.
+
+    Nothing counts while the child cannot use the computer (time is up, or
+    outside the allowed hours): they are looking at the rest screen, and
+    counting it would eat the extra time a parent gives afterwards. Time
+    stops at the daily budget, so used time never goes past it.
+    """
+    if seconds <= 0:
+        return 0.0
+    if not within_allowed_hours(policy, minute_of_day):
+        return 0.0
+    remaining = ledger.remaining(user, date, (policy or {}).get('daily_limit_minutes'))
+    if remaining is None:
+        return float(seconds)
+    return float(min(seconds, remaining))
+
+
 def crossed_thresholds(remaining, already_warned):
     """Thresholds reached that were not warned about yet today.
 
