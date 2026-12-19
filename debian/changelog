@@ -1,3 +1,12 @@
+kancil-service (0.2.6-1) sinambung; urgency=medium
+
+  * The default YouTube list has ten more Indonesian channels, checked on
+    YouTube: BaLiTa, Kastari Sentra, Uwa and Friends, KIKO, MD Animation,
+    Jalan Sesama, and the Indonesian channels of CoComelon, Pinkfong,
+    BabyBus and Didi & Friends.
+
+ -- Herpiko Dwi Aguno <herpiko@gmail.com>  Sat, 19 Dec 2026 11:49:38 +0700
+
 kancil-service (0.2.5-1) sinambung; urgency=medium
 
   * GNOME Settings is a parents' tool like the Kancil Control Center and

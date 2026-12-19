@@ -39,6 +39,28 @@ DEFAULT_YOUTUBE = [
     {'kind': 'channel', 'id': 'UCV2jNjJEtO0Hr3b1Es3xPJg', 'title': 'Nussa Official'},
     # @KokBisa
     {'kind': 'channel', 'id': 'UCu0yQD7NFMyLu_-TmKa4Hqg', 'title': 'Kok Bisa?'},
+    # @babalilitata (Indonesian children's songs)
+    {'kind': 'channel', 'id': 'UC5Tg_aUYKBtpnGipTVqDDuQ', 'title': 'BaLiTa - Baba Lili Tata'},
+    # @kastarisentra (letters, numbers, Indonesian folk tales)
+    {'kind': 'channel', 'id': 'UCMTkiQTmwbAqZtUDpyXqs2A', 'title': 'Kastari Sentra'},
+    # @uwaandfriends (songs and cartoons with Indonesian animals)
+    {'kind': 'channel', 'id': 'UC7YHMGElI5sFPtx4fW19pvA', 'title': 'Uwa and Friends'},
+    # @KikoAnimation (MNC Animation)
+    {'kind': 'channel', 'id': 'UCBVOkj2ZvE9W7j5cEH7NPcg', 'title': 'KIKO Animasi'},
+    # @MDAnimationOfficial (Adit Sopo Jarwo)
+    {'kind': 'channel', 'id': 'UCA2p86KD2QIIP0j8b-xkyPw', 'title': 'MD Animation'},
+    # @JalanSesama (Sesame Street in Indonesia)
+    {'kind': 'channel', 'id': 'UCXns7yQ3LRweX5EbxJ7Qs0g', 'title': 'Jalan Sesama'},
+    # Indonesian-language channels of children's brands:
+    # @CoComelonIndonesia
+    {'kind': 'channel', 'id': 'UCmvt6nTpB0nOEtfZY1Jgp2g', 'title': 'CoComelon Bahasa Indonesia'},
+    # @Pinkfong_Indonesian
+    {'kind': 'channel', 'id': 'UCXwsMF9YYVHiTaIDKyHV8bw', 'title': 'Pinkfong Bahasa Indonesia'},
+    # @BabyBusID
+    {'kind': 'channel', 'id': 'UC5v3gjCQLFeg8eBXO7ShdpQ', 'title': 'BabyBus Bahasa Indonesia'},
+    # @didiandfriendsindonesia
+    {'kind': 'channel', 'id': 'UCvEyucb-7MaSM9gGLvPslqA', 'title': 'Didi & Friends Indonesia'},
+    # In English:
     # @SesameStreet
     {'kind': 'channel', 'id': 'UCoookXUzPciGrEZEXmh4Jjg', 'title': 'Sesame Street'},
     # @Numberblocks
